@@ -4,7 +4,9 @@ The game is stored inside the app. Login codes, scores and admin data still use 
 
 ## Install
 
-Run `release\DiwaliPlay Setup 2.1.0.exe`.
+Run `release\DiwaliPlay Setup 2.2.0.exe`.
+
+While the app is open it visits the server every 10 minutes, so that the free Render server does not go to sleep.
 
 ## If the game lags
 

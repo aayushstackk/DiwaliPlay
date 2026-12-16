@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const { createKiosk } = require('./kiosk.cjs');
+const { keepAwake } = require('./keepawake.cjs');
 const { startServer } = require('./server.cjs');
 
 // A fixed port keeps the saved settings (stored per address) between launches.
@@ -173,6 +174,7 @@ if (!app.requestSingleInstanceLock()) {
     kiosk = createKiosk(app.getPath('userData'));
     createWindow();
     applyKiosk();
+    keepAwake(API_ORIGIN);
   });
 
   app.on('window-all-closed', () => app.quit());
