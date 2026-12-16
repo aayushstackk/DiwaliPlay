@@ -943,7 +943,10 @@ apiRouter.delete('/admin/sessions/:id', authenticateAdmin, async (req: Request, 
       return res.status(404).json({ success: false, message: 'Session record not found.' });
     }
     const deleted = await db.deleteSession(sessionId);
-    if (deleted) await removePhoto(session.photoUrl);
+    if (deleted) {
+      await removePhoto(session.photoUrl);
+      await removePhoto((session as { photoCloudUrl?: string }).photoCloudUrl);
+    }
     if (req.adminUser) {
       await db.recordAuditLog({
         adminId: req.adminUser.id,
@@ -960,7 +963,7 @@ apiRouter.delete('/admin/sessions/:id', authenticateAdmin, async (req: Request, 
 
 apiRouter.delete('/admin/sessions', authenticateAdmin, async (req: Request, res: Response) => {
   try {
-    const photos = (await db.getAllSessions()).map((s) => s.photoUrl);
+    const photos = (await db.getAllSessions()).flatMap((s) => [s.photoUrl, (s as { photoCloudUrl?: string }).photoCloudUrl]);
     const count = await db.deleteAllSessions();
     // Not awaited: many photos would keep the admin page waiting.
     void (async () => {
