@@ -59,6 +59,21 @@ const DEFAULT_SETTINGS: SystemSettings = {
   audioSettings: DEFAULT_AUDIO_SETTINGS
 };
 
+// A player photo is stored inside its session as a data URL. Lists send a link to it
+// instead: loading every photo at once runs the server out of memory. The database
+// does the swap, so the photos never reach this process.
+const PHOTO_AS_LINK = {
+  $addFields: {
+    photoUrl: {
+      $cond: [
+        { $eq: [{ $substrBytes: [{ $ifNull: ['$photoUrl', ''] }, 0, 5] }, 'data:'] },
+        { $concat: ['/api/session/', '$id', '/photo'] },
+        '$photoUrl'
+      ]
+    }
+  }
+};
+
 export class MongoStorageAdapter implements StorageAdapter {
   private client: MongoClient;
   private db!: Db;
@@ -657,7 +672,7 @@ export class MongoStorageAdapter implements StorageAdapter {
   }
 
   public async getAllSessions(): Promise<GameSession[]> {
-    const docs = await this.sessionsCol.find({}).toArray();
+    const docs = await this.sessionsCol.aggregate([PHOTO_AS_LINK]).toArray();
     return docs.map((d: any) => {
       const { _id, ...clean } = d;
       return clean as GameSession;
@@ -679,7 +694,7 @@ export class MongoStorageAdapter implements StorageAdapter {
   // --------------------------------------------------------------------------
   public async getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
     const completed = await this.sessionsCol
-      .find({ status: 'COMPLETED' })
+      .find({ status: 'COMPLETED' }, { projection: { photoUrl: 0 } })
       .sort({ score: -1 })
       .limit(limit)
       .toArray();
@@ -725,7 +740,7 @@ export class MongoStorageAdapter implements StorageAdapter {
             }
           ])
           .toArray(),
-        this.sessionsCol.find({}).sort({ startTime: -1 }).limit(10).toArray(),
+        this.sessionsCol.aggregate([{ $sort: { startTime: -1 } }, { $limit: 10 }, PHOTO_AS_LINK]).toArray(),
         this.usersCol.find({}).sort({ createdAt: -1 }).limit(10).toArray()
       ]);
 

@@ -367,7 +367,11 @@ async login(req: AdminLoginRequest): Promise<AdminLoginResponse> {
    * Fetch all game sessions.
    */
   async getSessions(): Promise<{ success: boolean; sessions: GameSession[]; count: number }> {
-    return request('/admin/sessions');
+    const res = await request<{ success: boolean; sessions: GameSession[]; count: number }>('/admin/sessions');
+    res.sessions?.forEach((s) => {
+      if (s.photoUrl?.startsWith('/')) s.photoUrl = window.location.origin + s.photoUrl;
+    });
+    return res;
   },
 
   /**
