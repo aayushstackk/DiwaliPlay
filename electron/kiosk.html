@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>DiwaliPlay kiosk</title>
+<style>
+  body { background: #1a0d05; color: #fde9c8; font: 16px system-ui; padding: 24px; }
+  input, button { font: inherit; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 10px; }
+  #error { color: #ff9d8a; min-height: 1.4em; }
+</style>
+<h2 id="title"></h2>
+<p id="help"></p>
+<input id="code" type="password" autocomplete="off" placeholder="Passcode">
+<input id="again" type="password" autocomplete="off" placeholder="Type it again" hidden>
+<div id="error"></div>
+<button id="main"></button>
+<button id="off" hidden>Turn kiosk mode off</button>
+<button id="cancel">Cancel</button>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let state;
+  async function run(action) {
+    if (!$('again').hidden && $('code').value !== $('again').value) return ($('error').textContent = 'The two passcodes are different.');
+    $('error').textContent = (await window.kiosk.act(action, $('code').value)) || '';
+  }
+  window.kiosk.state().then((s) => {
+    state = s;
+    $('title').textContent = s.enabled ? 'Kiosk mode is on' : 'Turn on kiosk mode';
+    $('help').textContent = s.enabled
+      ? 'Enter your passcode.'
+      : 'Choose a private passcode of 6 or more characters. You need it to close the app, so write it down.';
+    $('again').hidden = s.hasPasscode;
+    $('main').textContent = s.enabled ? 'Close the app' : 'Turn on';
+    $('off').hidden = !s.enabled;
+    $('code').focus();
+  });
+  $('main').onclick = () => run(state.enabled ? 'exit' : 'on');
+  $('off').onclick = () => run('off');
+  $('cancel').onclick = () => window.close();
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('main').click();
+    if (e.key === 'Escape') window.close();
+  });
+</script>

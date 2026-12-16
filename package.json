@@ -1,0 +1,52 @@
+{
+  "name": "diwaliplay-windows",
+  "productName": "DiwaliPlay",
+  "description": "DiwaliPlay hand-gesture game for Windows",
+  "author": "Aayush",
+  "version": "2.1.0",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "build": "vite build",
+    "start": "npm run build && electron .",
+    "build:exe": "npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@capacitor/camera": "^8.2.6",
+    "@capacitor/core": "^8.6.0",
+    "@mediapipe/tasks-vision": "^1.1.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "electron": "^45.2.1",
+    "electron-builder": "^26.18.0",
+    "exceljs": "^4.4.0",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  },
+  "build": {
+    "appId": "com.aayush.diwaliplay",
+    "productName": "DiwaliPlay",
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["electron/**/*", "dist/**/*", "package.json"],
+    "asarUnpack": ["electron/*.ps1"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "electron/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "DiwaliPlay"
+    }
+  }
+}
