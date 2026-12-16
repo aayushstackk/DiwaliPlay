@@ -30,6 +30,7 @@ import {
   Users
 } from 'lucide-react';
 import { useAdminTheme } from '../AdminThemeContext';
+import { shareLink } from '../../utils/shareLink.mjs';
 
 interface ReportsSectionProps {
   stats: AdminOverviewStats | null;
@@ -717,7 +718,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
           });
 
           const photoHtml = s.photoUrl
-            ? `<img src="${s.photoUrl}" alt="${playerName}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; margin: 0 auto;" />`
+            ? `<img src="${shareLink(s.photoUrl, window.location.origin)}" alt="${playerName}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; margin: 0 auto;" />`
             : `<div style="width: 38px; height: 38px; border-radius: 6px; background-color: #f1f5f9; border: 1px dashed #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 16px; margin: 0 auto;">🪔</div>`;
 
           const vInfo = sessionVoucherInfoMap.get(s.id);
@@ -1026,12 +1027,8 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
         // Do NOT put Base64 image data inside the CSV. Put a valid, accessible photo URL in the Photo column instead.
         let photoUrl = '';
         if (s.photoUrl) {
-          if (s.photoUrl.startsWith('http://') || s.photoUrl.startsWith('https://')) {
-            photoUrl = s.photoUrl;
-          } else {
-            const origin = typeof window !== 'undefined' ? window.location.origin : '';
-            photoUrl = `${origin}/api/session/${s.id}/photo`;
-          }
+          const link = s.photoUrl.startsWith('data:') ? `/api/session/${s.id}/photo` : s.photoUrl;
+          photoUrl = shareLink(link, window.location.origin);
         }
 
         const vInfo = sessionVoucherInfoMap.get(s.id);
