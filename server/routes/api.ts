@@ -30,6 +30,7 @@ import { bombsRouter } from './bombs';
 import { rewardsRouter } from './rewards';
 import { kioskRelayRouter } from '../kioskRelay';
 import { validatePlayerName, validateMobileNumber } from '../../src/utils/validation';
+import { savePhoto, removePhoto } from '../storage/photoStore';
 
 export const apiRouter = Router();
 
@@ -594,7 +595,7 @@ apiRouter.post('/session/complete', async (req: Request<{}, {}, CompleteSessionR
       maxSpeed: Number(maxSpeed) || 0,
       comboCount: Number(comboCount) || 0,
       punchCount: Number(punchCount) || 0,
-      photoData,
+      photoData: await savePhoto(photoData, existing.id),
       wishTitle,
       wishMessage,
       feedback: sanitizedFeedback,
@@ -942,6 +943,7 @@ apiRouter.delete('/admin/sessions/:id', authenticateAdmin, async (req: Request, 
       return res.status(404).json({ success: false, message: 'Session record not found.' });
     }
     const deleted = await db.deleteSession(sessionId);
+    if (deleted) await removePhoto(session.photoUrl);
     if (req.adminUser) {
       await db.recordAuditLog({
         adminId: req.adminUser.id,
@@ -958,7 +960,12 @@ apiRouter.delete('/admin/sessions/:id', authenticateAdmin, async (req: Request, 
 
 apiRouter.delete('/admin/sessions', authenticateAdmin, async (req: Request, res: Response) => {
   try {
+    const photos = (await db.getAllSessions()).map((s) => s.photoUrl);
     const count = await db.deleteAllSessions();
+    // Not awaited: many photos would keep the admin page waiting.
+    void (async () => {
+      for (const url of photos) await removePhoto(url);
+    })();
     if (req.adminUser) {
       await db.recordAuditLog({
         adminId: req.adminUser.id,
