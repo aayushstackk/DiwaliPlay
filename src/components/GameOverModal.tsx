@@ -44,6 +44,8 @@ interface GameOverModalProps {
   targetScoreEnabled?: boolean;
   targetScore?: number;
   achievementTiers?: AchievementTier[];
+  /** Admin switch: false hides the wish on screen and on the saved card. */
+  wishesEnabled?: boolean;
   earnedReward?: GameSession['earnedReward'] | null;
   rewardsEnabled?: boolean;
   mobileNumber?: string;
@@ -81,6 +83,7 @@ const GameOverModalComponent: React.FC<GameOverModalProps> = ({
   targetScoreEnabled = false,
   targetScore = 5000,
   achievementTiers,
+  wishesEnabled = true,
   earnedReward,
   rewardsEnabled = true,
   mobileNumber = ''
@@ -357,20 +360,22 @@ const GameOverModalComponent: React.FC<GameOverModalProps> = ({
     try {
       const canvas = document.createElement('canvas');
       canvas.width = 900;
-      canvas.height = 1150;
+      // Without a wish the card ends after the stats row.
+      const cardHeight = wishesEnabled ? 1150 : 945;
+      canvas.height = cardHeight;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, 1150);
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, cardHeight);
       bgGrad.addColorStop(0, '#0E0A1A');
       bgGrad.addColorStop(0.5, '#160E2A');
       bgGrad.addColorStop(1, '#090514');
       ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 900, 1150);
+      ctx.fillRect(0, 0, 900, cardHeight);
 
       ctx.strokeStyle = '#F59E0B';
       ctx.lineWidth = 6;
-      ctx.strokeRect(20, 20, 860, 1110);
+      ctx.strokeRect(20, 20, 860, cardHeight - 40);
 
       const drawCardContent = (photoImg?: HTMLImageElement) => {
         ctx.fillStyle = '#FCD34D';
@@ -487,25 +492,27 @@ const GameOverModalComponent: React.FC<GameOverModalProps> = ({
           ctx.fillText(s.label, bx + boxWidth / 2, 888);
         });
 
-        ctx.fillStyle = '#F59E0B';
-        ctx.font = 'bold 16px Cinzel, serif';
-        ctx.fillText(`🪔 SPECIAL DIWALI BLESSING FOR ${playerName.toUpperCase()} 🪔`, 450, 940);
+        if (wishesEnabled) {
+          ctx.fillStyle = '#F59E0B';
+          ctx.font = 'bold 16px Cinzel, serif';
+          ctx.fillText(`🪔 SPECIAL DIWALI BLESSING FOR ${playerName.toUpperCase()} 🪔`, 450, 940);
 
-        ctx.fillStyle = '#FDE68A';
-        ctx.font = 'bold 15px Plus Jakarta Sans, sans-serif';
-        ctx.fillText(personalizedWish.heading, 450, 970);
+          ctx.fillStyle = '#FDE68A';
+          ctx.font = 'bold 15px Plus Jakarta Sans, sans-serif';
+          ctx.fillText(personalizedWish.heading, 450, 970);
 
-        ctx.fillStyle = '#E5E7EB';
-        ctx.font = 'italic 14px Plus Jakarta Sans, sans-serif';
-        let lineY = 1000;
-        personalizedWish.lines.forEach((line) => {
-          ctx.fillText(line, 450, lineY);
-          lineY += 24;
-        });
+          ctx.fillStyle = '#E5E7EB';
+          ctx.font = 'italic 14px Plus Jakarta Sans, sans-serif';
+          let lineY = 1000;
+          personalizedWish.lines.forEach((line) => {
+            ctx.fillText(line, 450, lineY);
+            lineY += 24;
+          });
+        }
 
         ctx.fillStyle = '#9CA3AF';
         ctx.font = '12px JetBrains Mono, monospace';
-        ctx.fillText(`Presented with warmth by ${brandName}`, 450, 1095);
+        ctx.fillText(`Presented with warmth by ${brandName}`, 450, wishesEnabled ? 1095 : 925);
 
         const link = document.createElement('a');
         link.download = `Diwali_Fun_Play_${playerName}_${scoreState.score}.jpg`;
@@ -689,37 +696,39 @@ const GameOverModalComponent: React.FC<GameOverModalProps> = ({
               </div>
             </div>
 
-            {/* Wish: always shown; an over-long admin wish scrolls inside its own box */}
-            <div className="w-full md:flex-1 md:min-h-0 flex overflow-y-auto bg-gradient-to-b from-[#180E2B]/95 via-[#130A24]/95 to-[#0E061D]/95 border border-amber-500/40 rounded-xl sm:rounded-2xl px-3 py-2 kiosk:px-5 kiosk:py-3 shadow-[inset_0_0_25px_rgba(0,0,0,0.6)]">
-              <div className="m-auto w-full flex flex-col items-center text-center gap-1 kiosk:gap-2">
-                <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10.5px] kiosk:text-xs font-bold text-amber-300/90 uppercase tracking-widest font-['Cinzel',serif]">
-                  <span>🪔</span>
-                  <span>YOUR SPECIAL WISH FROM {brandName.toUpperCase()}</span>
-                  <span>🪔</span>
-                </div>
-                <h4 className={`${wishHeadingClass} font-black font-['Cinzel',serif] text-amber-200 uppercase tracking-wider leading-snug`}>
-                  {personalizedWish.heading}
-                </h4>
-                {personalizedWish.lines.map((line, idx) => (
-                  <p
-                    key={idx}
-                    className={`${wishLineClass} text-amber-100/95 ${wishLength > 420 ? 'leading-snug' : 'leading-relaxed'} font-medium font-['Plus_Jakarta_Sans',sans-serif]`}
-                  >
-                    {line}
-                  </p>
-                ))}
-                <div className="flex flex-wrap items-baseline justify-center gap-x-2 mt-0.5">
-                  {closingLine && !isClosingLineSignature && (
-                    <span className="text-[10px] sm:text-[11px] lg:text-xs kiosk:text-base font-medium font-['Cinzel',serif] text-amber-300/85 italic leading-tight">
-                      {closingLine}
+            {/* Wish: shown unless the admin switched wishes off; an over-long wish scrolls inside its own box */}
+            {wishesEnabled && (
+              <div className="w-full md:flex-1 md:min-h-0 flex overflow-y-auto bg-gradient-to-b from-[#180E2B]/95 via-[#130A24]/95 to-[#0E061D]/95 border border-amber-500/40 rounded-xl sm:rounded-2xl px-3 py-2 kiosk:px-5 kiosk:py-3 shadow-[inset_0_0_25px_rgba(0,0,0,0.6)]">
+                <div className="m-auto w-full flex flex-col items-center text-center gap-1 kiosk:gap-2">
+                  <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10.5px] kiosk:text-xs font-bold text-amber-300/90 uppercase tracking-widest font-['Cinzel',serif]">
+                    <span>🪔</span>
+                    <span>YOUR SPECIAL WISH FROM {brandName.toUpperCase()}</span>
+                    <span>🪔</span>
+                  </div>
+                  <h4 className={`${wishHeadingClass} font-black font-['Cinzel',serif] text-amber-200 uppercase tracking-wider leading-snug`}>
+                    {personalizedWish.heading}
+                  </h4>
+                  {personalizedWish.lines.map((line, idx) => (
+                    <p
+                      key={idx}
+                      className={`${wishLineClass} text-amber-100/95 ${wishLength > 420 ? 'leading-snug' : 'leading-relaxed'} font-medium font-['Plus_Jakarta_Sans',sans-serif]`}
+                    >
+                      {line}
+                    </p>
+                  ))}
+                  <div className="flex flex-wrap items-baseline justify-center gap-x-2 mt-0.5">
+                    {closingLine && !isClosingLineSignature && (
+                      <span className="text-[10px] sm:text-[11px] lg:text-xs kiosk:text-base font-medium font-['Cinzel',serif] text-amber-300/85 italic leading-tight">
+                        {closingLine}
+                      </span>
+                    )}
+                    <span className="text-xs sm:text-[13px] lg:text-sm kiosk:text-lg font-bold font-['Cinzel',serif] text-amber-200 tracking-widest uppercase">
+                      {signatureName}
                     </span>
-                  )}
-                  <span className="text-xs sm:text-[13px] lg:text-sm kiosk:text-lg font-bold font-['Cinzel',serif] text-amber-200 tracking-widest uppercase">
-                    {signatureName}
-                  </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Save Card */}
             <button

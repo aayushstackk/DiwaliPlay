@@ -43,6 +43,8 @@ export const WishesSection: React.FC = () => {
   const [tiers, setTiers] = useState<AchievementTier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [wishesEnabled, setWishesEnabled] = useState(true);
+  const [isTogglingWishes, setIsTogglingWishes] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Modals
@@ -61,6 +63,7 @@ export const WishesSection: React.FC = () => {
       try {
         setIsLoading(true);
         const res = await adminApi.getSettings();
+        if (mounted && res.success) setWishesEnabled(res.settings.wishesEnabled !== false);
         if (mounted && res.success && res.settings.achievementTiers && res.settings.achievementTiers.length > 0) {
           setTiers(res.settings.achievementTiers);
         } else if (mounted) {
@@ -118,6 +121,28 @@ export const WishesSection: React.FC = () => {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Wishes on/off: saved straight away, so it does not wait for "Save Tiers & Wishes"
+  const handleToggleWishes = async () => {
+    if (isTogglingWishes) return;
+    const next = !wishesEnabled;
+    setIsTogglingWishes(true);
+    setFeedback(null);
+    setWishesEnabled(next);
+    try {
+      const res = await adminApi.updateSettings({ wishesEnabled: next });
+      if (!res.success) throw new Error('Failed');
+      setFeedback({
+        type: 'success',
+        message: next ? 'Wishes are ON: players see their wish on the Game Over screen.' : 'Wishes are OFF: players no longer see a wish.'
+      });
+    } catch (err: any) {
+      setWishesEnabled(!next);
+      setFeedback({ type: 'error', message: err.data?.message || err.message || 'Could not change the wishes setting.' });
+    } finally {
+      setIsTogglingWishes(false);
     }
   };
 
@@ -350,6 +375,37 @@ export const WishesSection: React.FC = () => {
           <span>{feedback.message}</span>
         </div>
       )}
+
+      {/* Wishes on/off */}
+      <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs ${cardSubBg}`}>
+        <div>
+          <div className={`font-bold uppercase tracking-wide ${primaryText}`}>Show wishes to players</div>
+          <p className={`mt-1 ${secondaryText}`}>
+            {wishesEnabled
+              ? 'ON: each player sees a festive wish on the Game Over screen and on their saved card.'
+              : 'OFF: no wish is shown on the Game Over screen or the saved card. Your wishes below are kept.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={wishesEnabled}
+          aria-label="Show wishes to players"
+          onClick={handleToggleWishes}
+          disabled={isTogglingWishes || isLoading}
+          className={`px-3 py-1.5 rounded-full text-[11px] font-mono font-bold border transition-colors cursor-pointer disabled:opacity-50 shrink-0 ${
+            wishesEnabled
+              ? isLight
+                ? 'bg-[#58734B]/15 text-[#58734B] border-[#58734B]/30'
+                : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+              : isLight
+                ? 'bg-[#FAF4E8] text-[#806B58] border-[#D8C7AE]'
+                : 'bg-slate-900 text-slate-500 border-slate-800'
+          }`}
+        >
+          {wishesEnabled ? 'WISHES ON' : 'WISHES OFF'}
+        </button>
+      </div>
 
       {/* Dynamic Template Tags Quick Reference Box */}
       <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${cardSubBg}`}>
