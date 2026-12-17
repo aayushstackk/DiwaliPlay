@@ -1143,6 +1143,7 @@ export default function App() {
           targetScoreEnabled={branding.targetScoreEnabled}
           targetScore={branding.targetScore}
           achievementTiers={branding.achievementTiers}
+          wishesEnabled={branding.wishesEnabled}
           earnedReward={earnedReward}
           rewardsEnabled={rewardsEnabled}
           mobileNumber={currentUser?.mobileNumber || ''}

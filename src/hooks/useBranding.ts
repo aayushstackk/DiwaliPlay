@@ -37,6 +37,7 @@ export interface BrandingState {
   gameDurationSeconds: number;
   audioSettings: GameAudioSettings;
   achievementTiers?: AchievementTier[];
+  wishesEnabled: boolean;
   wallpaperPlaylist: WallpaperPlaylistItem[];
   currentWallpaperUrl: string;
   advanceWallpaper: () => void;
@@ -65,6 +66,7 @@ interface CachedData {
   gameDurationSeconds: number;
   audioSettings: GameAudioSettings;
   achievementTiers?: AchievementTier[];
+  wishesEnabled: boolean;
   wallpaperPlaylist: WallpaperPlaylistItem[];
   currentWallpaperUrl: string;
   rotationIndex: number;
@@ -93,6 +95,7 @@ const cachedBranding: CachedData = {
   targetScore: 5000,
   gameDurationSeconds: 35,
   audioSettings: DEFAULT_AUDIO_SETTINGS,
+  wishesEnabled: true,
   wallpaperPlaylist: [],
   currentWallpaperUrl: '',
   rotationIndex: 0,
@@ -239,6 +242,7 @@ export function useBranding(): BrandingState {
         if (s.achievementTiers) {
           cachedBranding.achievementTiers = s.achievementTiers;
         }
+        cachedBranding.wishesEnabled = s.wishesEnabled !== false;
         cachedBranding.wallpaperPlaylist = newPlaylist;
         cachedBranding.isLoading = false;
 
@@ -306,6 +310,7 @@ export function useBranding(): BrandingState {
       gameDurationSeconds: cachedBranding.gameDurationSeconds || 35,
       audioSettings: cachedBranding.audioSettings,
       achievementTiers: cachedBranding.achievementTiers,
+      wishesEnabled: cachedBranding.wishesEnabled !== false,
       wallpaperPlaylist: cachedBranding.wallpaperPlaylist,
       currentWallpaperUrl: cachedBranding.useBuiltInWallpaper
         ? ''

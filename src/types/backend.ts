@@ -180,6 +180,7 @@ export interface SystemSettings {
   rewardsEnabled?: boolean; // Main ON/OFF toggle for Rewards & Spin Wheel (default: true)
   audioSettings?: GameAudioSettings;
   achievementTiers?: AchievementTier[];
+  wishesEnabled?: boolean; // ON: show the wish on the Game Over screen and saved card; OFF: hide it (default: true)
 }
 
 // Request / Response DTOs
